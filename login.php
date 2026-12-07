@@ -17,7 +17,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $_SESSION['UserID'] = $user['UserID'];
             $_SESSION['Email'] = $user['Email'];
             $_SESSION['Role'] = $user['Role'];
-            $_SESSION['EmployeeNo'] = $user['EmployeeNo'];
 
             // Role-based redirection
             if ($user['Role'] === 'Admin' || $user['Role'] === 'HR_Admin' || $user['Role'] === 'HR' || $user['Role'] === 'Supervisor') {
@@ -83,9 +82,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             justify-content: space-between;
             padding: 50px;
             position: relative;
-            overflow: visible; /* Allows shadow to cast outside */
+            overflow: visible;
             box-shadow: 15px 0 30px rgba(15, 23, 42, 0.25);
-            z-index: 10; /* Ensures the shadow drops over the white side */
+            z-index: 10;
         }
 
         .brand-panel::before {
