@@ -13,13 +13,13 @@ $error_message = '';
 
 // Handle Adding Leave Credits from the Employees page
 if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['add_credits'])) {
-    $emp_no = $_POST['employee_no'];
+    $user_id = $_POST['user_id'];
     $credits_to_add = floatval($_POST['credits']);
 
-    if (!empty($emp_no) && $credits_to_add > 0) {
-        $stmt_add = $pdo->prepare("UPDATE employee SET LeaveCredits = LeaveCredits + ? WHERE EmployeeNo = ?");
-        if ($stmt_add->execute([$credits_to_add, $emp_no])) {
-            $action_message = "Successfully added {$credits_to_add} leave credit(s) to employee {$emp_no}!";
+    if (!empty($user_id) && $credits_to_add > 0) {
+        $stmt_add = $pdo->prepare("UPDATE users SET LeaveCredits = LeaveCredits + ? WHERE UserID = ?");
+        if ($stmt_add->execute([$credits_to_add, $user_id])) {
+            $action_message = "Successfully added {$credits_to_add} leave credit(s) to user {$user_id}!";
         } else {
             $error_message = "Failed to update leave credits.";
         }
@@ -28,12 +28,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['add_credits'])) {
     }
 }
 
-// Fetch all employees for the directory and credit allocation dropdown
+// Fetch all users for the directory and credit allocation dropdown
 $stmt_all_emps = $pdo->query("
-    SELECT e.EmployeeNo, CONCAT(e.FirstName, ' ', e.LastName) AS FullName, e.Email, e.Department, e.LeaveCredits, u.Role 
-    FROM employee e
-    LEFT JOIN users u ON e.EmployeeNo = u.EmployeeNo
-    ORDER BY e.EmployeeNo ASC
+    SELECT UserID, CONCAT(FirstName, ' ', LastName) AS FullName, Email, Department, LeaveCredits, Role 
+    FROM users
+    ORDER BY UserID ASC
 ");
 $all_employees_directory = $stmt_all_emps->fetchAll();
 
@@ -341,11 +340,11 @@ $total_credits_pool = array_sum(array_column($all_employees_directory, 'LeaveCre
         <div class="content-card">
             <h3>Add Leave Credits to Employee</h3>
             <form action="admin_sidebar_employees.php" method="POST" class="credits-form">
-                <select name="employee_no" required style="flex: 2;">
+                <select name="user_id" required style="flex: 2;">
                     <option value="">-- Select Employee --</option>
                     <?php foreach ($all_employees_directory as $emp): ?>
-                        <option value="<?php echo $emp['EmployeeNo']; ?>">
-                            <?php echo htmlspecialchars($emp['EmployeeNo'] . ' - ' . $emp['FullName'] . ' (Current: ' . $emp['LeaveCredits'] . ' Days)'); ?>
+                        <option value="<?php echo $emp['UserID']; ?>">
+                            <?php echo htmlspecialchars($emp['UserID'] . ' - ' . $emp['FullName'] . ' (Current: ' . $emp['LeaveCredits'] . ' Days)'); ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
@@ -363,7 +362,7 @@ $total_credits_pool = array_sum(array_column($all_employees_directory, 'LeaveCre
             <table id="employeeTable">
                 <thead>
                     <tr>
-                        <th>Employee ID</th>
+                        <th>User ID</th>
                         <th>Full Name</th>
                         <th>Email</th>
                         <th>Department</th>
@@ -375,7 +374,7 @@ $total_credits_pool = array_sum(array_column($all_employees_directory, 'LeaveCre
                     <?php if (count($all_employees_directory) > 0): ?>
                         <?php foreach ($all_employees_directory as $direc): ?>
                         <tr>
-                            <td><strong><?php echo htmlspecialchars($direc['EmployeeNo']); ?></strong></td>
+                            <td><strong><?php echo htmlspecialchars($direc['UserID']); ?></strong></td>
                             <td><?php echo htmlspecialchars($direc['FullName']); ?></td>
                             <td><?php echo htmlspecialchars($direc['Email']); ?></td>
                             <td><?php echo htmlspecialchars($direc['Department'] ?? 'Unassigned'); ?></td>
