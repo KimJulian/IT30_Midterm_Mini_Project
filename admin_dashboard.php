@@ -16,13 +16,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['update_decision'])) {
     $decision = $_POST['decision'];
 
     if (!empty($request_no) && in_array($decision, ['Approved', 'Rejected'])) {
-        $stmt_check = $pdo->prepare("SELECT EmployeeNo, Days, Status FROM leave_request WHERE RequestNo = ?");
+        $stmt_check = $pdo->prepare("SELECT UserID, Days, Status FROM leave_request WHERE RequestNo = ?");
         $stmt_check->execute([$request_no]);
         $req_data = $stmt_check->fetch();
 
         if ($req_data) {
             $current_status = $req_data['Status'];
-            $emp_no = $req_data['EmployeeNo'];
+            $user_id = $req_data['UserID'];
             $days = $req_data['Days'];
 
             $pdo->beginTransaction();
@@ -31,8 +31,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['update_decision'])) {
             $stmt_decide->execute([$decision, $request_no]);
 
             if ($decision === 'Approved' && $current_status !== 'Approved') {
-                $stmt_deduct = $pdo->prepare("UPDATE employee SET LeaveCredits = LeaveCredits - ? WHERE EmployeeNo = ?");
-                $stmt_deduct->execute([$days, $emp_no]);
+                $stmt_deduct = $pdo->prepare("UPDATE users SET LeaveCredits = LeaveCredits - ? WHERE UserID = ?");
+                $stmt_deduct->execute([$days, $user_id]);
             }
             
             $pdo->commit();
@@ -43,13 +43,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['update_decision'])) {
 
 // Handle Department Assignment form submission
 if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['assign_dept'])) {
-    $emp_no = $_POST['employee_no'];
+    $user_id = $_POST['user_id'];
     $department = trim($_POST['department']);
 
-    if (!empty($emp_no) && !empty($department)) {
-        $stmt_update = $pdo->prepare("UPDATE employee SET Department = ? WHERE EmployeeNo = ?");
-        if ($stmt_update->execute([$department, $emp_no])) {
-            $action_message = "Department successfully assigned to employee {$emp_no}!";
+    if (!empty($user_id) && !empty($department)) {
+        $stmt_update = $pdo->prepare("UPDATE users SET Department = ? WHERE UserID = ?");
+        if ($stmt_update->execute([$department, $user_id])) {
+            $action_message = "Department successfully assigned to user {$user_id}!";
         }
     }
 }
@@ -58,28 +58,28 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['assign_dept'])) {
 $stmt = $pdo->prepare("
     SELECT 
         r.RequestNo,
-        e.EmployeeNo,
-        CONCAT(e.FirstName, ' ', e.LastName) AS EmployeeName,
-        e.Department,
-        e.SupervisorID,
+        u.UserID,
+        CONCAT(u.FirstName, ' ', u.LastName) AS EmployeeName,
+        u.Department,
+        u.SupervisorID,
         CONCAT(sup.FirstName, ' ', sup.LastName) AS SupervisorName,
         t.TypeName AS LeaveType,
         r.StartDate,
         r.EndDate,
         r.Days,
-        e.LeaveCredits AS CreditsAvailable,
+        u.LeaveCredits AS CreditsAvailable,
         r.Status
     FROM leave_request r
-    JOIN employee e ON r.EmployeeNo = e.EmployeeNo
+    JOIN users u ON r.UserID = u.UserID
     JOIN leave_type t ON r.LeaveTypeID = t.LeaveTypeID
-    LEFT JOIN employee sup ON e.SupervisorID = sup.EmployeeNo
+    LEFT JOIN users sup ON u.SupervisorID = sup.UserID
     ORDER BY r.RequestNo ASC
 ");
 $stmt->execute();
 $all_requests = $stmt->fetchAll();
 
-// Fetch unassigned employees
-$stmt_unassigned = $pdo->query("SELECT EmployeeNo, CONCAT(FirstName, ' ', LastName) AS FullName, Email FROM employee WHERE Department IS NULL OR Department = '' OR Department = 'Unassigned'");
+// Fetch unassigned users
+$stmt_unassigned = $pdo->query("SELECT UserID, CONCAT(FirstName, ' ', LastName) AS FullName, Email FROM users WHERE Department IS NULL OR Department = '' OR Department = 'Unassigned'");
 $unassigned_employees = $stmt_unassigned->fetchAll();
 
 // Metrics calculation for KPI Cards
@@ -418,19 +418,19 @@ $unassigned_count = count($unassigned_employees);
             <?php if (count($unassigned_employees) > 0): ?>
                 <table>
                     <tr>
-                        <th>Employee ID</th>
+                        <th>User ID</th>
                         <th>Full Name</th>
                         <th>Email</th>
                         <th>Action (Assign Department)</th>
                     </tr>
                     <?php foreach ($unassigned_employees as $emp): ?>
                     <tr>
-                        <td><strong><?php echo htmlspecialchars($emp['EmployeeNo']); ?></strong></td>
+                        <td><strong><?php echo htmlspecialchars($emp['UserID']); ?></strong></td>
                         <td><?php echo htmlspecialchars($emp['FullName']); ?></td>
                         <td><?php echo htmlspecialchars($emp['Email']); ?></td>
                         <td>
                             <form action="admin_dashboard.php" method="POST" class="assign-form">
-                                <input type="hidden" name="employee_no" value="<?php echo $emp['EmployeeNo']; ?>">
+                                <input type="hidden" name="user_id" value="<?php echo $emp['UserID']; ?>">
                                 <select name="department" required>
                                     <option value="">-- Select Dept --</option>
                                     <option value="Sales">Sales</option>
@@ -458,7 +458,7 @@ $unassigned_count = count($unassigned_employees);
                 <thead>
                     <tr>
                         <th>Request No</th>
-                        <th>Emp No</th>
+                        <th>User ID</th>
                         <th>Employee Name</th>
                         <th>Department</th>
                         <th>Supervisor ID</th>
@@ -477,7 +477,7 @@ $unassigned_count = count($unassigned_employees);
                         <?php foreach ($all_requests as $req): ?>
                         <tr>
                             <td><strong>#<?php echo htmlspecialchars($req['RequestNo']); ?></strong></td>
-                            <td><?php echo htmlspecialchars($req['EmployeeNo']); ?></td>
+                            <td><?php echo htmlspecialchars($req['UserID']); ?></td>
                             <td><?php echo htmlspecialchars($req['EmployeeName']); ?></td>
                             <td><?php echo htmlspecialchars($req['Department'] ?? 'N/A'); ?></td>
                             <td><?php echo htmlspecialchars($req['SupervisorID'] ?? 'N/A'); ?></td>
